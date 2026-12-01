@@ -3,7 +3,9 @@ import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ResumeModule } from './resume/resume.module';
-
+import { AiModule } from './ai/ai.module';
+import { ConfigModule } from '@nestjs/config';
+import { TextExtractionModule } from './text-extraction/text-extraction.module';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -16,7 +18,13 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'server',
     }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: 'src/.env',
+    }),
     ResumeModule,
+    AiModule,
+    TextExtractionModule,
   ],
   controllers: [AppController],
   providers: [AppService],
