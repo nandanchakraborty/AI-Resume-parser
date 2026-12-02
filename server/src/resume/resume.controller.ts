@@ -1,26 +1,65 @@
 import {
   Controller,
   FileTypeValidator,
+  Get,
   MaxFileSizeValidator,
+  MessageEvent,
+  NotFoundException,
+  Param,
   ParseFilePipe,
   Post,
-  Get,
+  Sse,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
 import type {} from 'multer';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { AiService } from '../ai/ai.service';
+import { ResumeJobService } from './resume-job.service';
 import { ResumeService } from './resume.service';
 type ResumeFile = NonNullable<Request['file']>;
 
 @Controller('resume')
 export class ResumeController {
-  constructor(private readonly aiService: AiService, private readonly resumeService:ResumeService){}
+  constructor(
+    private readonly aiService: AiService,
+    private readonly resumeService: ResumeService,
+    private readonly resumeJobService: ResumeJobService,
+  ) {}
+  private async processResumeJob(jobId: string, file: Express.Multer.File) {
+    try {
+      const result = await this.resumeService.analyzeResume(
+        file,
+        (stage, progress, message) => {
+          this.resumeJobService.updateJob(jobId, {
+            stage,
+            progress,
+            message,
+          });
+        },
+      );
+
+      this.resumeJobService.updateJob(jobId, {
+        stage: 'completed',
+        progress: 100,
+        message: 'Resume analysis completed!',
+        result,
+      });
+    } catch (error) {
+      this.resumeJobService.updateJob(jobId, {
+        stage: 'failed',
+        progress: 0,
+        message: 'Resume analysis failed.',
+        error: 'Unable to analyze this resume. Please try again.',
+      });
+    }
+  }
   @Post('upload')
   @UseInterceptors(FileInterceptor('file'))
- async uploadResume(
+  async uploadResume(
     @UploadedFile(
       new ParseFilePipe({
         validators: [
@@ -34,17 +73,37 @@ export class ResumeController {
     )
     file: Express.Multer.File,
   ) {
-    const extractedText = await this.resumeService.extractResumeText(file);
+    const job = this.resumeJobService.createJob();
+
+    void this.processResumeJob(job.id, file);
+
     return {
-      message:'Resume  text extracted ',
-      text: extractedText,
-      
+      message: 'Resume uploaded successfully',
+      jobId: job.id,
     };
   }
   @Get('test-ai')
-    async testAI(){
-      return  await this.aiService.testGemini();
-      
+  async testAI() {
+    return await this.aiService.testGemini();
+  }
+
+  @Sse('progress/:jobId')
+  getProgress(@Param('jobId') jobId: string): Observable<MessageEvent> {
+    const job = this.resumeJobService.getJob(jobId);
+
+    if (!job) {
+      throw new NotFoundException('Resume job not found');
     }
-  
+
+    return this.resumeJobService.getJobStream(jobId)!.pipe(
+      map((update) => ({
+        data: update,
+      })),
+    );
+  }
+
+  @Get('test-job')
+createTestJob() {
+  return this.resumeJobService.createJob();
+}
 }

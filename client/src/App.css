@@ -18,7 +18,7 @@
 
 .upload-card {
   box-sizing: border-box;
-  width: min(100%, 440px);
+  width: min(100%, 900px);
   display: grid;
   gap: 14px;
   padding: 32px;
@@ -102,8 +102,95 @@
   line-height: 1.5;
 }
 
+.resume-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid #e8eaf2;
+}
+
+.resume-form h2 {
+  margin: 0;
+  color: #202b43;
+  font-size: 20px;
+}
+
+.resume-form label {
+  display: grid;
+  gap: 6px;
+  color: #34415d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.resume-form input,
+.resume-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #cbd4e4;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #202b43;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+}
+
+.resume-form textarea {
+  resize: vertical;
+}
+
+.resume-form fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  border: 1px solid #e0e4ef;
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.resume-form legend {
+  padding: 0 6px;
+  color: #425bd5;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 480px) {
   .upload-card {
     padding: 24px 20px;
   }
+}
+.progress-container {
+  margin-top: 24px;
+  width: 100%;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 10px;
+  background-color: #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #2563eb;
+  border-radius: 10px;
+  transition: width 0.4s ease;
 }
