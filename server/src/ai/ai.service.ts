@@ -21,7 +21,7 @@ export class AiService {
 
     const response = await this.ai.models.generateContent({
       model: model.trim(),
-      contents: 'say hello are u in a  message',
+      contents:  'say hello are u in a  message',
     });
     return response.text;
   }
@@ -85,7 +85,6 @@ ${resumeText}
       const validatedData = ResumeSchema.safeParse(parsedData);
 
       if (!validatedData.success) {
-        console.log(validatedData.error.issues);
 
         throw new InternalServerErrorException(
           'Gemini returned an invalid resume structure',

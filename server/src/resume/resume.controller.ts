@@ -1,7 +1,9 @@
+import { AsyncLocalStorage } from 'async_hooks';
 import {
   Controller,
   FileTypeValidator,
   Get,
+  Logger,
   MaxFileSizeValidator,
   MessageEvent,
   NotFoundException,
@@ -24,10 +26,13 @@ type ResumeFile = NonNullable<Request['file']>;
 
 @Controller('resume')
 export class ResumeController {
+  private readonly logger = new Logger(ResumeController.name);
+
   constructor(
     private readonly aiService: AiService,
     private readonly resumeService: ResumeService,
     private readonly resumeJobService: ResumeJobService,
+    private readonly asyncLocalStorage: AsyncLocalStorage<Map<string, unknown>>,
   ) {}
   private async processResumeJob(jobId: string, file: Express.Multer.File) {
     try {
@@ -49,6 +54,10 @@ export class ResumeController {
         result,
       });
     } catch (error) {
+      this.logger.error(
+        'Resume analysis failed',
+        error instanceof Error ? error.stack : String(error),
+      );
       this.resumeJobService.updateJob(jobId, {
         stage: 'failed',
         progress: 0,
@@ -75,7 +84,9 @@ export class ResumeController {
   ) {
     const job = this.resumeJobService.createJob();
 
-    void this.processResumeJob(job.id, file);
+    this.asyncLocalStorage.exit(() => {
+      void this.processResumeJob(job.id, file);
+    });
 
     return {
       message: 'Resume uploaded successfully',
