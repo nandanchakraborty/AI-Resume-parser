@@ -10,22 +10,99 @@ import {
 @Injectable()
 export class AtsService {
   private readonly skillLibrary = [
-    'javascript', 'typescript', 'python', 'java', 'c++', 'c#', 'go', 'rust',
-    'react', 'angular', 'vue', 'next.js', 'node.js', 'nestjs', 'express',
-    'html', 'css', 'sass', 'tailwind', 'redux',
-    'sql', 'mysql', 'postgresql', 'mongodb', 'redis', 'elasticsearch',
-    'git', 'github', 'gitlab', 'docker', 'kubernetes', 'aws', 'azure', 'gcp',
-    'linux', 'bash', 'graphql', 'rest', 'api', 'microservices',
-    'machine learning', 'deep learning', 'tensorflow', 'pytorch', 'numpy',
-    'pandas', 'scikit-learn', 'nlp', 'tableau', 'power bi',
-    'spring boot', 'django', 'flask', 'dotnet', 'android', 'ios',
-    'jira', 'agile', 'scrum', 'ci/cd', 'testing', 'jest', 'cypress',
+    'javascript',
+    'typescript',
+    'python',
+    'java',
+    'c++',
+    'c#',
+    'go',
+    'rust',
+    'react',
+    'angular',
+    'vue',
+    'next.js',
+    'node.js',
+    'nestjs',
+    'express',
+    'html',
+    'css',
+    'sass',
+    'tailwind',
+    'redux',
+    'sql',
+    'mysql',
+    'postgresql',
+    'mongodb',
+    'redis',
+    'elasticsearch',
+    'git',
+    'github',
+    'gitlab',
+    'docker',
+    'kubernetes',
+    'aws',
+    'azure',
+    'gcp',
+    'linux',
+    'bash',
+    'graphql',
+    'rest',
+    'api',
+    'microservices',
+    'machine learning',
+    'deep learning',
+    'tensorflow',
+    'pytorch',
+    'numpy',
+    'pandas',
+    'scikit-learn',
+    'nlp',
+    'tableau',
+    'power bi',
+    'spring boot',
+    'django',
+    'flask',
+    'dotnet',
+    'android',
+    'ios',
+    'jira',
+    'agile',
+    'scrum',
+    'ci/cd',
+    'testing',
+    'jest',
+    'cypress',
   ];
 
   private readonly stopWords = new Set([
-    'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'for', 'from', 'in',
-    'is', 'it', 'of', 'on', 'or', 'our', 'that', 'the', 'their', 'this',
-    'to', 'we', 'with', 'will', 'you', 'your',
+    'a',
+    'an',
+    'and',
+    'are',
+    'as',
+    'at',
+    'be',
+    'by',
+    'for',
+    'from',
+    'in',
+    'is',
+    'it',
+    'of',
+    'on',
+    'or',
+    'our',
+    'that',
+    'the',
+    'their',
+    'this',
+    'to',
+    'we',
+    'with',
+    'will',
+    'you',
+    'your',
   ]);
 
   analyzeJson(request: AtsJsonRequest): AtsAnalysisResult {
@@ -43,7 +120,10 @@ export class AtsService {
     return this.analyze(resumeText, request.resumeData, request.job);
   }
 
-  analyzeResumeText(resumeText: string, job: JobRequirement): AtsAnalysisResult {
+  analyzeResumeText(
+    resumeText: string,
+    job: JobRequirement,
+  ): AtsAnalysisResult {
     if (!resumeText?.trim()) {
       throw new BadRequestException('Resume text is required');
     }
@@ -65,17 +145,30 @@ export class AtsService {
       : this.extractSkills(resumeText);
 
     const extractedJobSkills = this.extractSkills(job.description);
-    const requiredSkills = this.unique(
-      [...(job.requiredSkills ?? []), ...extractedJobSkills],
-    );
+    const requiredSkills = this.unique([
+      ...(job.requiredSkills ?? []),
+      ...extractedJobSkills,
+    ]);
     const preferredSkills = this.unique(job.preferredSkills ?? []);
 
-    const requiredMatches = this.matchSkills(requiredSkills, resumeSkills, normalizedResume);
-    const preferredMatches = this.matchSkills(preferredSkills, resumeSkills, normalizedResume);
+    const requiredMatches = this.matchSkills(
+      requiredSkills,
+      resumeSkills,
+      normalizedResume,
+    );
+    const preferredMatches = this.matchSkills(
+      preferredSkills,
+      resumeSkills,
+      normalizedResume,
+    );
 
     const matchedSkills = this.unique([
-      ...requiredMatches.filter((item) => item.matched).map((item) => item.skill),
-      ...preferredMatches.filter((item) => item.matched).map((item) => item.skill),
+      ...requiredMatches
+        .filter((item) => item.matched)
+        .map((item) => item.skill),
+      ...preferredMatches
+        .filter((item) => item.matched)
+        .map((item) => item.skill),
     ]);
     const missingRequiredSkills = requiredMatches
       .filter((item) => !item.matched)
@@ -126,7 +219,10 @@ export class AtsService {
         `Consider highlighting preferred skills such as ${missingPreferredSkills.slice(0, 5).join(', ')}.`,
       );
     }
-    if (job.minimumExperienceYears && experienceYears < job.minimumExperienceYears) {
+    if (
+      job.minimumExperienceYears &&
+      experienceYears < job.minimumExperienceYears
+    ) {
       recommendations.push(
         `The resume appears to show ${experienceYears} years of relevant experience, below the requested ${job.minimumExperienceYears}.`,
       );
@@ -150,8 +246,14 @@ export class AtsService {
       missingRequiredSkills,
       missingPreferredSkills,
       matchDetails: [
-        ...requiredMatches.map((item) => ({ ...item, source: 'required' as const })),
-        ...preferredMatches.map((item) => ({ ...item, source: 'preferred' as const })),
+        ...requiredMatches.map((item) => ({
+          ...item,
+          source: 'required' as const,
+        })),
+        ...preferredMatches.map((item) => ({
+          ...item,
+          source: 'preferred' as const,
+        })),
       ],
       breakdown: {
         skillScore,
@@ -195,16 +297,19 @@ export class AtsService {
         .map((item) => `${item.degree} ${item.institution}`)
         .join(' '),
       resumeData.projects
-        .map((item) => `${item.name} ${item.description} ${item.technologies.join(' ')}`)
+        .map(
+          (item) =>
+            `${item.name} ${item.description} ${item.technologies.join(' ')}`,
+        )
         .join(' '),
     ].join(' ');
   }
 
   private extractSkills(text: string): string[] {
     const normalized = this.normalize(text);
-    return this.skillLibrary.filter((skill) =>
-      this.containsTerm(normalized, this.normalize(skill)),
-    ).map((skill) => this.displaySkill(skill));
+    return this.skillLibrary
+      .filter((skill) => this.containsTerm(normalized, this.normalize(skill)))
+      .map((skill) => this.displaySkill(skill));
   }
 
   private matchSkills(
@@ -224,10 +329,12 @@ export class AtsService {
 
   private containsTerm(text: string, term: string): boolean {
     if (!term) return false;
-    return text === term ||
+    return (
+      text === term ||
       text.includes(` ${term} `) ||
       text.startsWith(`${term} `) ||
-      text.endsWith(` ${term}`);
+      text.endsWith(` ${term}`)
+    );
   }
 
   private cosineSimilarity(left: string, right: string): number {
@@ -263,21 +370,27 @@ export class AtsService {
     const fromText = this.estimateExperienceYearsFromText(
       `${periods} ${resumeData.summary}`,
     );
-    return fromText > 0 ? fromText : Math.min(resumeData.experience.length * 2, 20);
+    return fromText > 0
+      ? fromText
+      : Math.min(resumeData.experience.length * 2, 20);
   }
 
   private estimateExperienceYearsFromText(text: string): number {
     const normalized = text.toLowerCase();
-    const directMatch = normalized.match(/(\d+)\+?\s*(years?|yrs?)(?:\s+of)?\s+(?:experience|work)/);
+    const directMatch = normalized.match(
+      /(\d+)\+?\s*(years?|yrs?)(?:\s+of)?\s+(?:experience|work)/,
+    );
     if (directMatch) return Number(directMatch[1]);
-    const yearRanges = [...normalized.matchAll(/(20\d{2}|19\d{2})\s*[-–]\s*(20\d{2}|19\d{2}|present|current)/g)];
+    const yearRanges = [
+      ...normalized.matchAll(
+        /(20\d{2}|19\d{2})\s*[-–]\s*(20\d{2}|19\d{2}|present|current)/g,
+      ),
+    ];
     if (yearRanges.length) {
       const currentYear = new Date().getFullYear();
       const totals = yearRanges.map((match) => {
         const start = Number(match[1]);
-        const end = match[2].match(/\d{4}/)
-          ? Number(match[2])
-          : currentYear;
+        const end = match[2].match(/\d{4}/) ? Number(match[2]) : currentYear;
         return Math.max(0, end - start);
       });
       return Math.round(totals.reduce((sum, years) => sum + years, 0));
@@ -312,8 +425,10 @@ export class AtsService {
       'spring boot': 'Spring Boot',
       'ci/cd': 'CI/CD',
     };
-    return aliases[this.normalize(skill)] ??
-      this.normalize(skill).replace(/\b\w/g, (char) => char.toUpperCase());
+    return (
+      aliases[this.normalize(skill)] ??
+      this.normalize(skill).replace(/\b\w/g, (char) => char.toUpperCase())
+    );
   }
 
   private unique(values: string[]): string[] {
