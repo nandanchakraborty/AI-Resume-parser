@@ -9,5 +9,6 @@ import { ResumeJobService } from './resume-job.service';
   controllers: [ResumeController],
   imports: [AiModule, TextExtractionModule,],
   providers: [ResumeService,ResumeJobService],
+  exports: [ResumeService],
 })
 export class ResumeModule {}

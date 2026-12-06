@@ -93,10 +93,10 @@ export class ResumeController {
       jobId: job.id,
     };
   }
-  @Get('test-ai')
-  async testAI() {
-    return await this.aiService.testGemini();
-  }
+  // @Get('test-ai')
+  // async testAI() {
+  //   return await this.aiService.testGemini();
+  // }
 
   @Sse('progress/:jobId')
   getProgress(@Param('jobId') jobId: string): Observable<MessageEvent> {

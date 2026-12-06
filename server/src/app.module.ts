@@ -6,6 +6,7 @@ import { ResumeModule } from './resume/resume.module';
 import { AiModule } from './ai/ai.module';
 import { ConfigModule } from '@nestjs/config';
 import { TextExtractionModule } from './text-extraction/text-extraction.module';
+import { AtsModule } from './ats/ats.module';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -25,6 +26,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ResumeModule,
     AiModule,
     TextExtractionModule,
+    AtsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

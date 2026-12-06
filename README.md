@@ -12,6 +12,8 @@ AI Resume Parser is a web application that extracts structured information from 
 - Validate the AI response against a schema before returning it.
 - Provide health and development test endpoints.
 - Instrument the NestJS server with NestJS Observe for tracing and observability.
+- Match parsed resume data or uploaded resume files against a job description.
+- Extract skills, score keyword and experience alignment, report missing requirements, and return tailored recommendations.
 
 > **Legacy DOC files:** The upload form and validation accept `.doc`, but the text-extraction service currently has no legacy DOC parser. Use `.docx` instead.
 
@@ -104,6 +106,8 @@ The backend runs at `http://localhost:3000` by default.
 | `GET` | `/resume/progress/:jobId` | Receive job progress and final result as SSE events |
 | `GET` | `/resume/test-ai` | Test a Gemini request |
 | `GET` | `/resume/test-job` | Create a test job without processing a resume |
+| `POST` | `/ats/analyze` | Match structured or plain-text resume data against a JSON job description |
+| `POST` | `/ats/analyze-upload` | Upload a resume and match it against a multipart job description |
 
 `POST /resume/upload` expects a multipart form with a `file` field. On success it returns a `jobId`; use that ID with the progress endpoint. Progress events include a stage, percentage, and message. A completed event includes the parsed result; a failed event includes a user-facing error.
 

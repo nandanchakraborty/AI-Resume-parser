@@ -1,10 +1,15 @@
 import { GoogleGenAI } from '@google/genai';
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ResumeData } from './interfaces/resume-data-interface';
-import { ResumeSchema } from './schemas/resume.schema';
+import { ResumeGeminiSchema, ResumeSchema } from './schemas/resume.schema';
 @Injectable()
 export class AiService {
+  private readonly logger = new Logger(AiService.name);
   private ai: GoogleGenAI;
   constructor(private configService: ConfigService) {
     const apiKey = this.configService.get<string>('API_KEY');
@@ -14,17 +19,16 @@ export class AiService {
     this.ai = new GoogleGenAI({
       apiKey: apiKey,
     });
-    console.log('api key ', !!process.env.API_KEY);
   }
-  async testGemini() {
-    const model = 'gemini-2.5-flash';
+  // async testGemini() {
+  //   const model = 'gemini-2.5-flash';
 
-    const response = await this.ai.models.generateContent({
-      model: model.trim(),
-      contents:  'say hello are u in a  message',
-    });
-    return response.text;
-  }
+  //   const response = await this.ai.models.generateContent({
+  //     model: model.trim(),
+  //     contents:  'say hello are u in a  message',
+  //   });
+  //   return response.text;
+  // }
   async analyzeResume(resumeText: string): Promise<ResumeData> {
     const prompt = `
 You are an expert resume analyzer.
@@ -39,9 +43,11 @@ Analyze the following resume and extract these details:
 - Education
 - Projects
 
-Return the result as valid JSON only.
-Do not include Markdown code blocks.
-Do not include explanations outside the JSON.
+Return exactly one JSON object matching the requested structure.
+Every listed property must be present. Use "" for missing text, [] for missing lists.
+All text values must be strings. skills, experience, education, projects, and
+experience.description and projects.technologies must be arrays.
+Do not include Markdown code blocks or explanations outside the JSON.
 
 Use this JSON structure:
 
@@ -73,6 +79,10 @@ ${resumeText}
     const response = await this.ai.models.generateContent({
       model: model.trim(),
       contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: ResumeGeminiSchema,
+      },
     });
     if (!response.text) {
       throw new InternalServerErrorException(
@@ -85,7 +95,13 @@ ${resumeText}
       const validatedData = ResumeSchema.safeParse(parsedData);
 
       if (!validatedData.success) {
-
+        this.logger.warn(
+          `Gemini resume validation failed: ${validatedData.error.issues
+            .map(
+              (issue) => `${issue.path.join('.') || '<root>'} (${issue.code})`,
+            )
+            .join(', ')}`,
+        );
         throw new InternalServerErrorException(
           'Gemini returned an invalid resume structure',
         );

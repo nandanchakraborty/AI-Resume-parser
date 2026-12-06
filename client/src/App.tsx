@@ -5,6 +5,21 @@ import type { ResumeJob } from "./types/resume";
 
 const API_BASE_URL = "http://localhost:3000";
 
+interface AtsResult {
+	score: number;
+	rating: string;
+	extractedSkills: string[];
+	matchedSkills: string[];
+	missingRequiredSkills: string[];
+	missingPreferredSkills: string[];
+	breakdown: {
+		skillScore: number;
+		keywordScore: number;
+		experienceScore: number;
+	};
+	recommendations: string[];
+}
+
 function App() {
 	const [file, setFile] = useState<File | null>(null);
 	const [isUploading, setIsUploading] = useState(false);
@@ -12,6 +27,9 @@ function App() {
 	const [resumeData, setResumeData] = useState<ResumeData | null>(null);
 	const [job, setJob] = useState<ResumeJob | null>(null);
 	const [progress, setProgress] = useState(0);
+	const [jobDescription, setJobDescription] = useState("");
+	const [atsResult, setAtsResult] = useState<AtsResult | null>(null);
+	const [isAnalyzingAts, setIsAnalyzingAts] = useState(false);
 
 	const handleUpload = async () => {
 		if (!file) return;
@@ -81,6 +99,36 @@ function App() {
 		}
 	};
 
+	const handleAtsAnalysis = async () => {
+		if (!resumeData || !jobDescription.trim()) return;
+
+		setIsAnalyzingAts(true);
+		setMessage("");
+		setAtsResult(null);
+
+		try {
+			const response = await fetch(`${API_BASE_URL}/ats/analyze`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({
+					resumeData,
+					job: { description: jobDescription },
+				}),
+			});
+			const data = await response.json();
+			if (!response.ok) {
+				throw new Error(data.message || "ATS analysis failed");
+			}
+			setAtsResult(data);
+		} catch (error) {
+			setMessage(
+				error instanceof Error ? error.message : "ATS analysis failed",
+			);
+		} finally {
+			setIsAnalyzingAts(false);
+		}
+	};
+
 	return (
 		<main className="app-shell">
 			<section className="upload-card" aria-labelledby="page-title">
@@ -131,6 +179,55 @@ function App() {
 				)}
 				{resumeData && (
 					<ResumeDetails data={resumeData} onChange={setResumeData} />
+				)}
+				{resumeData && (
+					<section className="ats-panel" aria-labelledby="ats-title">
+						<h2 id="ats-title">ATS Job Match</h2>
+						<label>
+							Job description
+							<textarea
+								rows={7}
+								value={jobDescription}
+								onChange={(event) => setJobDescription(event.target.value)}
+								placeholder="Paste the job description here..."
+							/>
+						</label>
+						<button
+							className="submit-button"
+							type="button"
+							onClick={handleAtsAnalysis}
+							disabled={!jobDescription.trim() || isAnalyzingAts}
+						>
+							{isAnalyzingAts ? "Analyzing…" : "Analyze match"}
+						</button>
+						{atsResult && (
+							<div className="ats-result" role="status">
+								<div className="ats-score-row">
+									<div>
+										<strong>{atsResult.score}%</strong>
+										<span>{atsResult.rating}</span>
+									</div>
+									<p>Skills {atsResult.breakdown.skillScore}% · Keywords {atsResult.breakdown.keywordScore}% · Experience {atsResult.breakdown.experienceScore}%</p>
+								</div>
+								<div className="ats-columns">
+									<div>
+										<h3>Matched skills</h3>
+										<p>{atsResult.matchedSkills.join(", ") || "None detected"}</p>
+									</div>
+									<div>
+										<h3>Missing required skills</h3>
+										<p>{atsResult.missingRequiredSkills.join(", ") || "None"}</p>
+									</div>
+								</div>
+								<h3>Recommendations</h3>
+								<ul>
+									{atsResult.recommendations.map((recommendation) => (
+										<li key={recommendation}>{recommendation}</li>
+									))}
+								</ul>
+							</div>
+						)}
+					</section>
 				)}
 			</section>
 		</main>
