@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountProvider {
+  GOOGLE
+  LINKEDIN
+  GITHUB
+}
+
+enum ResumeContentStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String?
+  email     String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  account         Account?
+  resumes         Resume[]
+  jobDescriptions JobDescription[]
+}
+
+model Account {
+  id                String          @id @default(uuid()) @db.Uuid
+  userId            String          @unique @db.Uuid
+  provider          AccountProvider
+  providerAccountId String
+  createdAt         DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([provider, providerAccountId])
+}
+
+model GuestSession {
+  id         String   @id @default(uuid()) @db.Uuid
+  tokenHash  String   @unique
+  parseCount Int      @default(0)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  resumes Resume[]
+}
+
+model ResumeContent {
+  id                String              @id @default(uuid()) @db.Uuid
+  contentChecksum   String
+  processingVersion String
+  extractedData     Json                @db.JsonB
+  status            ResumeContentStatus @default(PROCESSING)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  resumes Resume[]
+
+  @@unique([contentChecksum, processingVersion])
+}
+
+model Resume {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String?  @db.Uuid
+  guestSessionId String?  @db.Uuid
+  contentId      String   @db.Uuid
+  fileChecksum   String
+  fileName       String
+  storageKey     String?
+  createdAt      DateTime @default(now())
+
+  user         User?         @relation(fields: [userId], references: [id])
+  guestSession GuestSession? @relation(fields: [guestSessionId], references: [id])
+  content      ResumeContent @relation(fields: [contentId], references: [id])
+  atsAnalyses  AtsAnalysis[]
+
+  @@index([userId])
+  @@index([guestSessionId])
+  @@index([contentId])
+}
+
+model JobDescription {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  title       String
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User          @relation(fields: [userId], references: [id])
+  atsAnalyses AtsAnalysis[]
+
+  @@index([userId])
+}
+
+model AtsAnalysis {
+  id               String   @id @default(uuid()) @db.Uuid
+  resumeId         String   @db.Uuid
+  jobDescriptionId String   @db.Uuid
+  overallScore     Float
+  result           Json     @db.JsonB
+  scoringVersion   String
+  createdAt        DateTime @default(now())
+
+  resume         Resume         @relation(fields: [resumeId], references: [id])
+  jobDescription JobDescription @relation(fields: [jobDescriptionId], references: [id])
+
+  @@index([resumeId])
+  @@index([jobDescriptionId])
+}

@@ -31,6 +31,41 @@
 $ npm install
 ```
 
+## Database
+
+This backend uses Prisma 6 with PostgreSQL. Copy `.env.example` to `.env` in
+the `server` directory and replace the placeholder values with your local
+PostgreSQL connection details:
+
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/resumeiq?schema=public"
+```
+
+Prisma CLI commands, including Studio, must be run from the `server` directory
+and read `server/.env`. Nest can also load the legacy `server/src/.env`, but
+Prisma Studio does not use Nest's configuration module. The `.env` file is
+ignored by Git. Prisma connects during NestJS startup and the application
+exits with a logged error if the connection cannot be established. Prisma
+disconnects when NestJS receives a shutdown signal.
+
+Open Prisma Studio after configuring `.env`:
+
+```bash
+npx prisma studio
+```
+
+Generate Prisma Client after changing `prisma/schema.prisma`:
+
+```bash
+npx prisma generate
+```
+
+Apply the committed migration in development with `npx prisma migrate dev`, or
+in production with `npx prisma migrate deploy`. The initial migration enforces
+that each resume belongs to exactly one registered user or guest session with
+a PostgreSQL `CHECK` constraint. No migration is applied automatically during
+application startup.
+
 ## Compile and run the project
 
 ```bash
