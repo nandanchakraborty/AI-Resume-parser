@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
 import { AppModule, ObserveInstrument } from './app.module';
-
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
@@ -10,6 +10,8 @@ async function bootstrap() {
     origin: 'http://localhost:5173',
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
   });
+  app.use(cookieParser());
+
   await app.listen(process.env.PORT ?? 3000);
 }
 void bootstrap();

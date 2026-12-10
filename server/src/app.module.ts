@@ -8,6 +8,7 @@ import { ConfigModule } from '@nestjs/config';
 import { TextExtractionModule } from './text-extraction/text-extraction.module';
 import { AtsModule } from './ats/ats.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './auth/auth.module';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -29,6 +30,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AiModule,
     TextExtractionModule,
     AtsModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

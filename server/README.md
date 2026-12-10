@@ -33,20 +33,24 @@ $ npm install
 
 ## Database
 
-This backend uses Prisma 6 with PostgreSQL. Copy `.env.example` to `.env` in
-the `server` directory and replace the placeholder values with your local
-PostgreSQL connection details:
+This backend uses Prisma 7 with PostgreSQL. Copy `.env.example` to `.env` in
+the `server` directory and replace the placeholder values with your PostgreSQL
+connection details:
 
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/resumeiq?schema=public"
 ```
 
-Prisma CLI commands, including Studio, must be run from the `server` directory
-and read `server/.env`. Nest can also load the legacy `server/src/.env`, but
-Prisma Studio does not use Nest's configuration module. The `.env` file is
-ignored by Git. Prisma connects during NestJS startup and the application
-exits with a logged error if the connection cannot be established. Prisma
-disconnects when NestJS receives a shutdown signal.
+Do not leave `USER` or `PASSWORD` in the URL; PostgreSQL authentication will
+fail until they are replaced with credentials for an existing database.
+
+The database URL is read by `prisma.config.ts` for Prisma CLI commands and by
+NestJS for the PostgreSQL driver adapter. It is intentionally not stored in
+`prisma/schema.prisma`. CLI commands, including Studio, must be run from the
+`server` directory and read `server/.env`. The `.env` file is ignored by Git.
+Prisma connects during NestJS startup and the application exits with a logged
+error if the connection cannot be established. Prisma disconnects when NestJS
+receives a shutdown signal.
 
 Open Prisma Studio after configuring `.env`:
 
@@ -59,6 +63,8 @@ Generate Prisma Client after changing `prisma/schema.prisma`:
 ```bash
 npx prisma generate
 ```
+
+The build, start, and test scripts also generate Prisma Client automatically.
 
 Apply the committed migration in development with `npx prisma migrate dev`, or
 in production with `npx prisma migrate deploy`. The initial migration enforces
