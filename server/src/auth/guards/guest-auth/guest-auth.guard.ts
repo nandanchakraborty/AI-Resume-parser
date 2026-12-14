@@ -3,26 +3,33 @@ import {
   ExecutionContext,
   ForbiddenException,
   Injectable,
-  Session,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Request } from 'express';
+import type { Request } from 'express';
 import { AuthService } from '../../auth.service';
+
+type GuestRequest = Request & {
+  guestSession?: Awaited<ReturnType<AuthService['validateGuestSession']>>;
+};
 
 @Injectable()
 export class GuestAuthGuard implements CanActivate {
-  constructor(private readonly authservice: AuthService) {}
+  constructor(private readonly authService: AuthService) {}
+
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<Request>();
+    const request = context.switchToHttp().getRequest<GuestRequest>();
     const token = request.cookies?.guest_session;
+
     if (!token) {
       throw new UnauthorizedException('Guest session not found');
     }
-    const isValidate = await this.authservice.validateGuestSession(token);
-   if(!isValidate){
-    throw new ForbiddenException('invalid session ')
-   }
-    (request as any).guestSession = Session;
+    const guestSession = await this.authService.validateGuestSession(token);
+
+    if (!guestSession) {
+      throw new ForbiddenException('Invalid guest session');
+    }
+
+    request.guestSession = guestSession;
     return true;
   }
 }

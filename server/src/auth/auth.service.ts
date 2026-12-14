@@ -47,7 +47,7 @@ export class AuthService {
     if (session.expiresAt < new Date()) {
       throw new UnauthorizedException('guess session expired');
     }
-    if (session.parseCount > 1) {
+    if (session.parseCount >= 1) {
       throw new ForbiddenException('Guest analysis limit reached');
     }
     return session;

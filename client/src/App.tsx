@@ -44,9 +44,22 @@ function App() {
 		setProgress(0);
 
 		try {
+			const sessionResponse = await fetch(`${API_BASE_URL}/auth/guest`, {
+				method: "POST",
+				credentials: "include",
+			});
+			const sessionData = await sessionResponse.json();
+
+			if (!sessionResponse.ok) {
+				throw new Error(
+					sessionData.message || "Guest session setup failed",
+				);
+			}
+
 			// Step 1: Upload resume
 			const response = await fetch(`${API_BASE_URL}/resume/upload`, {
 				method: "POST",
+				credentials: "include",
 				body: formData,
 			});
 
@@ -109,6 +122,7 @@ function App() {
 		try {
 			const response = await fetch(`${API_BASE_URL}/ats/analyze`, {
 				method: "POST",
+				credentials: "include",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
 					resumeData,
@@ -188,7 +202,9 @@ function App() {
 							<textarea
 								rows={7}
 								value={jobDescription}
-								onChange={(event) => setJobDescription(event.target.value)}
+								onChange={(event) =>
+									setJobDescription(event.target.value)
+								}
 								placeholder="Paste the job description here..."
 							/>
 						</label>
@@ -207,23 +223,41 @@ function App() {
 										<strong>{atsResult.score}%</strong>
 										<span>{atsResult.rating}</span>
 									</div>
-									<p>Skills {atsResult.breakdown.skillScore}% · Keywords {atsResult.breakdown.keywordScore}% · Experience {atsResult.breakdown.experienceScore}%</p>
+									<p>
+										Skills {atsResult.breakdown.skillScore}%
+										· Keywords{" "}
+										{atsResult.breakdown.keywordScore}% ·
+										Experience{" "}
+										{atsResult.breakdown.experienceScore}%
+									</p>
 								</div>
 								<div className="ats-columns">
 									<div>
 										<h3>Matched skills</h3>
-										<p>{atsResult.matchedSkills.join(", ") || "None detected"}</p>
+										<p>
+											{atsResult.matchedSkills.join(
+												", ",
+											) || "None detected"}
+										</p>
 									</div>
 									<div>
 										<h3>Missing required skills</h3>
-										<p>{atsResult.missingRequiredSkills.join(", ") || "None"}</p>
+										<p>
+											{atsResult.missingRequiredSkills.join(
+												", ",
+											) || "None"}
+										</p>
 									</div>
 								</div>
 								<h3>Recommendations</h3>
 								<ul>
-									{atsResult.recommendations.map((recommendation) => (
-										<li key={recommendation}>{recommendation}</li>
-									))}
+									{atsResult.recommendations.map(
+										(recommendation) => (
+											<li key={recommendation}>
+												{recommendation}
+											</li>
+										),
+									)}
 								</ul>
 							</div>
 						)}
