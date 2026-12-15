@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { AiService } from '../ai/ai.service';
 import { ResumeData } from '../ai/interfaces/resume-data-interface';
@@ -59,8 +59,23 @@ export class ResumeService {
     return this.aiService.analyzeResume(extractedText);
   }
 
-  async saveResume(guestSessionId: string, file: Express.Multer.File) {
+  async saveResume(
+    owner: { guestSessionId?: string; userId?: string },
+    file: Express.Multer.File,
+  ) {
+    if (owner.guestSessionId && owner.userId) {
+      throw new BadRequestException('Resume must have exactly one owner');
+    }
+
     const fileChecksum = createHash('sha256').update(file.buffer).digest('hex');
+    const ownerRelation = owner.userId
+      ? { user: { connect: { id: owner.userId } } }
+      : owner.guestSessionId
+        ? { guestSession: { connect: { id: owner.guestSessionId } } }
+        : null;
+    if (!ownerRelation) {
+      throw new BadRequestException('Resume must have exactly one owner');
+    }
 
     return this.prisma.$transaction(async (transaction) => {
       const resumeContent = await transaction.resumeContent.upsert({
@@ -84,7 +99,7 @@ export class ResumeService {
         data: {
           fileName: file.originalname,
           fileChecksum,
-          guestSession: { connect: { id: guestSessionId } },
+          ...ownerRelation,
           content: { connect: { id: resumeContent.id } },
         },
         select: { id: true, contentId: true },

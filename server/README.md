@@ -72,6 +72,33 @@ that each resume belongs to exactly one registered user or guest session with
 a PostgreSQL `CHECK` constraint. No migration is applied automatically during
 application startup.
 
+## Google sign-in
+
+Guest sessions can parse one resume. After that allowance is used, resume and
+ATS endpoints require a Google account; email/password sign-in is not supported.
+Configure a Google OAuth 2.0 Web application client and add this authorized
+redirect URI:
+
+```text
+http://localhost:3000/auth/google/callback
+```
+
+Set these values in `server/.env` (use a randomly generated secret with at least
+32 characters):
+
+```env
+GOOGLE_CLIENT_ID="your-google-oauth-client-id"
+GOOGLE_CLIENT_SECRET="your-google-oauth-client-secret"
+GOOGLE_CALLBACK_URL="http://localhost:3000/auth/google/callback"
+SESSION_SECRET="replace-with-a-random-secret-of-at-least-32-characters"
+FRONTEND_URL="http://localhost:5173"
+```
+
+For deployment, configure the production callback URI with Google and update
+`GOOGLE_CALLBACK_URL` and `FRONTEND_URL` to the deployed addresses. The app
+verifies Google ID tokens and requires a verified email before creating or
+signing into an account.
+
 ## Compile and run the project
 
 ```bash

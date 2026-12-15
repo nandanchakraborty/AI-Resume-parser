@@ -1,7 +1,6 @@
 import {
   Controller,
   FileTypeValidator,
-  ForbiddenException,
   Get,
   Logger,
   MaxFileSizeValidator,
@@ -22,7 +21,7 @@ import type { Request } from 'express';
 import type {} from 'multer';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { GuestAuthGuard } from '../auth/guards/guest-auth/guest-auth.guard';
+import { ParserAccessGuard } from '../auth/guards/parser-access/parser-access.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { ResumeJobService } from './resume-job.service';
 import { ResumeService } from './resume.service';
@@ -42,7 +41,7 @@ export class ResumeController {
     jobId: string,
     file: Express.Multer.File,
     contentId: string,
-    guestSessionId: string,
+    guestSessionId?: string,
   ) {
     try {
       const result = await this.resumeService.analyzeResume(
@@ -57,12 +56,14 @@ export class ResumeController {
       );
 
       await this.resumeService.completeResume(contentId, result);
-      await this.prisma.guestSession.update({
-        where: { id: guestSessionId },
-        data: {
-          parseCount: { increment: 1 },
-        },
-      });
+      if (guestSessionId) {
+        await this.prisma.guestSession.update({
+          where: { id: guestSessionId },
+          data: {
+            parseCount: { increment: 1 },
+          },
+        });
+      }
       this.resumeJobService.updateJob(jobId, {
         stage: 'completed',
         progress: 100,
@@ -94,7 +95,7 @@ export class ResumeController {
       });
     }
   }
-  @UseGuards(GuestAuthGuard)
+  @UseGuards(ParserAccessGuard)
   @Post('upload')
   @UseInterceptors(FileInterceptor('file'))
   async uploadResume(
@@ -111,14 +112,16 @@ export class ResumeController {
     )
     file: Express.Multer.File,
     @Req()
-    request: Request & { guestSession: { id: string; parseCount: number } },
+    request: Request & {
+      guestSession?: { id: string; parseCount: number };
+      user?: { id: string };
+    },
   ) {
-    if (request.guestSession.parseCount >= 1) {
-      throw new ForbiddenException('Guest analysis limit reached');
-    }
-
     const savedResume = await this.resumeService.saveResume(
-      request.guestSession.id,
+      {
+        guestSessionId: request.guestSession?.id,
+        userId: request.user?.id,
+      },
       file,
     );
 
@@ -129,7 +132,7 @@ export class ResumeController {
         job.id,
         file,
         savedResume.contentId,
-        request.guestSession.id,
+        request.guestSession?.id,
       );
     });
 
@@ -143,6 +146,7 @@ export class ResumeController {
   //   return await this.aiService.testGemini();
   // }
 
+  @UseGuards(ParserAccessGuard)
   @Sse('progress/:jobId')
   getProgress(@Param('jobId') jobId: string): Observable<MessageEvent> {
     const job = this.resumeJobService.getJob(jobId);
@@ -158,6 +162,7 @@ export class ResumeController {
     );
   }
 
+  @UseGuards(ParserAccessGuard)
   @Get('test-job')
   createTestJob() {
     return this.resumeJobService.createJob();

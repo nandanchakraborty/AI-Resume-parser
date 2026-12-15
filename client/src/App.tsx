@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import ResumeDetails, { type ResumeData } from "./components/ResumeDetails";
 import type { ResumeJob } from "./types/resume";
@@ -20,7 +20,14 @@ interface AtsResult {
 	recommendations: string[];
 }
 
+interface AuthStatus {
+	authenticated: boolean;
+	canUseParser: boolean;
+	guestLimitReached: boolean;
+}
+
 function App() {
+	const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
 	const [file, setFile] = useState<File | null>(null);
 	const [isUploading, setIsUploading] = useState(false);
 	const [message, setMessage] = useState("");
@@ -31,8 +38,48 @@ function App() {
 	const [atsResult, setAtsResult] = useState<AtsResult | null>(null);
 	const [isAnalyzingAts, setIsAnalyzingAts] = useState(false);
 
+	const refreshAuthStatus = useCallback(async () => {
+		const response = await fetch(`${API_BASE_URL}/auth/status`, {
+			credentials: "include",
+		});
+		const data = await response.json();
+		if (!response.ok) {
+			throw new Error(data.message || "Unable to verify your session");
+		}
+		setAuthStatus(data as AuthStatus);
+	}, []);
+
+	useEffect(() => {
+		let active = true;
+		fetch(`${API_BASE_URL}/auth/status`, { credentials: "include" })
+			.then(async (response) => {
+				const data = await response.json();
+				if (!response.ok) {
+					throw new Error(
+						data.message || "Unable to verify your session",
+					);
+				}
+				return data as AuthStatus;
+			})
+			.then((status) => {
+				if (active) setAuthStatus(status);
+			})
+			.catch((error: unknown) => {
+				if (!active) return;
+				setMessage(
+					error instanceof Error
+						? error.message
+						: "Unable to verify your session",
+				);
+			});
+
+		return () => {
+			active = false;
+		};
+	}, []);
+
 	const handleUpload = async () => {
-		if (!file) return;
+		if (!file || !authStatus?.canUseParser) return;
 
 		const formData = new FormData();
 		formData.append("file", file);
@@ -44,16 +91,21 @@ function App() {
 		setProgress(0);
 
 		try {
-			const sessionResponse = await fetch(`${API_BASE_URL}/auth/guest`, {
-				method: "POST",
-				credentials: "include",
-			});
-			const sessionData = await sessionResponse.json();
-
-			if (!sessionResponse.ok) {
-				throw new Error(
-					sessionData.message || "Guest session setup failed",
+			if (!authStatus.authenticated) {
+				const sessionResponse = await fetch(
+					`${API_BASE_URL}/auth/guest`,
+					{
+						method: "POST",
+						credentials: "include",
+					},
 				);
+				const sessionData = await sessionResponse.json();
+
+				if (!sessionResponse.ok) {
+					throw new Error(
+						sessionData.message || "Guest session setup failed",
+					);
+				}
 			}
 
 			// Step 1: Upload resume
@@ -72,6 +124,7 @@ function App() {
 			// Step 2: Connect to SSE
 			const eventSource = new EventSource(
 				`${API_BASE_URL}/resume/progress/${data.jobId}`,
+				{ withCredentials: true },
 			);
 
 			// Upload request has finished
@@ -88,6 +141,13 @@ function App() {
 				if (jobUpdate.stage === "completed") {
 					setResumeData(jobUpdate.result ?? null);
 					eventSource.close();
+					void refreshAuthStatus().catch((error: unknown) => {
+						setMessage(
+							error instanceof Error
+								? error.message
+								: "Unable to verify your session",
+						);
+					});
 				}
 
 				// Analysis failed
@@ -107,6 +167,13 @@ function App() {
 			} else {
 				setMessage("Something went wrong");
 			}
+			void refreshAuthStatus().catch((statusError: unknown) => {
+				setMessage(
+					statusError instanceof Error
+						? statusError.message
+						: "Unable to verify your session",
+				);
+			});
 		} finally {
 			setIsUploading(false);
 		}
@@ -143,6 +210,36 @@ function App() {
 		}
 	};
 
+	if (authStatus?.guestLimitReached) {
+		return (
+			<main className="app-shell">
+				<section className="upload-card" aria-labelledby="page-title">
+					<h1 id="page-title">AI Resume Parser</h1>
+					<section
+						className="auth-gate"
+						aria-labelledby="auth-gate-title"
+					>
+						<h2 id="auth-gate-title">
+							Your free guest parse is used
+						</h2>
+						<p>
+							Sign in or create an account with Google to continue
+							using the resume parser. Google sign-in is secure
+							and does not require you to share your Gmail
+							password with this app.
+						</p>
+						<a
+							className="submit-button google-sign-in"
+							href={`${API_BASE_URL}/auth/google`}
+						>
+							Continue with Google
+						</a>
+					</section>
+				</section>
+			</main>
+		);
+	}
+
 	return (
 		<main className="app-shell">
 			<section className="upload-card" aria-labelledby="page-title">
@@ -168,7 +265,7 @@ function App() {
 					className="submit-button"
 					type="button"
 					onClick={handleUpload}
-					disabled={!file || isUploading}
+					disabled={!file || isUploading || !authStatus?.canUseParser}
 				>
 					{isUploading ? "Uploading…" : "Upload resume"}
 				</button>

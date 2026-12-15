@@ -28,6 +28,9 @@ export class GuestAuthGuard implements CanActivate {
     if (!guestSession) {
       throw new ForbiddenException('Invalid guest session');
     }
+    if (guestSession.parseCount >= 1) {
+      throw new ForbiddenException('Guest analysis limit reached');
+    }
 
     request.guestSession = guestSession;
     return true;

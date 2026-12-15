@@ -18,9 +18,8 @@ describe('ResumeService', () => {
   };
   const prismaMock = {
     $transaction: jest.fn(
-      async (
-        callback: (client: typeof transaction) => Promise<unknown>,
-      ) => callback(transaction),
+      async (callback: (client: typeof transaction) => Promise<unknown>) =>
+        callback(transaction),
     ),
     resumeContent: {
       update: jest.fn(),
@@ -54,12 +53,12 @@ describe('ResumeService', () => {
       contentId: 'content-id',
     });
 
-    await expect(service.saveResume('guest-session-id', file)).resolves.toEqual(
-      {
-        id: 'resume-id',
-        contentId: 'content-id',
-      },
-    );
+    await expect(
+      service.saveResume({ guestSessionId: 'guest-session-id' }, file),
+    ).resolves.toEqual({
+      id: 'resume-id',
+      contentId: 'content-id',
+    });
 
     expect(transaction.resumeContent.upsert).toHaveBeenCalledWith({
       where: {
@@ -86,6 +85,41 @@ describe('ResumeService', () => {
       },
       select: { id: true, contentId: true },
     });
+  });
+
+  it('associates authenticated uploads with the signed-in user', async () => {
+    const file = {
+      buffer: Buffer.from('resume contents'),
+      originalname: 'resume.pdf',
+    } as Express.Multer.File;
+    transaction.resumeContent.upsert.mockResolvedValue({ id: 'content-id' });
+    transaction.resume.create.mockResolvedValue({
+      id: 'resume-id',
+      contentId: 'content-id',
+    });
+
+    await service.saveResume({ userId: 'user-id' }, file);
+
+    expect(transaction.resume.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          user: { connect: { id: 'user-id' } },
+          content: { connect: { id: 'content-id' } },
+        }),
+      }),
+    );
+  });
+
+  it('rejects uploads without exactly one owner', async () => {
+    const file = {
+      buffer: Buffer.from('resume contents'),
+      originalname: 'resume.pdf',
+    } as Express.Multer.File;
+
+    await expect(service.saveResume({}, file)).rejects.toThrow(
+      'Resume must have exactly one owner',
+    );
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
 
   it('persists completed and failed processing states', async () => {

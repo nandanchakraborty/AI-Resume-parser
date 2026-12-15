@@ -55,4 +55,18 @@ describe('AuthService', () => {
       },
     });
   });
+
+  it('reports an exhausted but unexpired guest session', async () => {
+    prismaMock.guestSession.findUnique.mockResolvedValue({
+      parseCount: 1,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    await expect(service.getGuestSessionStatus('guest-token')).resolves.toEqual(
+      {
+        parseCount: 1,
+        limitReached: true,
+      },
+    );
+  });
 });
