@@ -1,4 +1,3 @@
-import { AsyncLocalStorage } from 'async_hooks';
 import {
   Controller,
   FileTypeValidator,
@@ -10,31 +9,40 @@ import {
   Param,
   ParseFilePipe,
   Post,
+  Req,
   Sse,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { AsyncLocalStorage } from 'async_hooks';
 import type { Request } from 'express';
 import type {} from 'multer';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { AiService } from '../ai/ai.service';
+import { ParserAccessGuard } from '../auth/guards/parser-access/parser-access.guard';
+import { PrismaService } from '../prisma/prisma.service';
 import { ResumeJobService } from './resume-job.service';
 import { ResumeService } from './resume.service';
-type ResumeFile = NonNullable<Request['file']>;
 
 @Controller('resume')
 export class ResumeController {
   private readonly logger = new Logger(ResumeController.name);
 
   constructor(
-    private readonly aiService: AiService,
     private readonly resumeService: ResumeService,
     private readonly resumeJobService: ResumeJobService,
+    private readonly prisma: PrismaService,
     private readonly asyncLocalStorage: AsyncLocalStorage<Map<string, unknown>>,
   ) {}
-  private async processResumeJob(jobId: string, file: Express.Multer.File) {
+
+  private async processResumeJob(
+    jobId: string,
+    file: Express.Multer.File,
+    contentId: string,
+    guestSessionId?: string,
+  ) {
     try {
       const result = await this.resumeService.analyzeResume(
         file,
@@ -47,6 +55,15 @@ export class ResumeController {
         },
       );
 
+      await this.resumeService.completeResume(contentId, result);
+      if (guestSessionId) {
+        await this.prisma.guestSession.update({
+          where: { id: guestSessionId },
+          data: {
+            parseCount: { increment: 1 },
+          },
+        });
+      }
       this.resumeJobService.updateJob(jobId, {
         stage: 'completed',
         progress: 100,
@@ -58,6 +75,18 @@ export class ResumeController {
         'Resume analysis failed',
         error instanceof Error ? error.stack : String(error),
       );
+
+      try {
+        await this.resumeService.failResume(contentId);
+      } catch (persistenceError) {
+        this.logger.error(
+          'Failed to mark resume content as failed',
+          persistenceError instanceof Error
+            ? persistenceError.stack
+            : String(persistenceError),
+        );
+      }
+
       this.resumeJobService.updateJob(jobId, {
         stage: 'failed',
         progress: 0,
@@ -66,6 +95,7 @@ export class ResumeController {
       });
     }
   }
+  @UseGuards(ParserAccessGuard)
   @Post('upload')
   @UseInterceptors(FileInterceptor('file'))
   async uploadResume(
@@ -81,11 +111,29 @@ export class ResumeController {
       }),
     )
     file: Express.Multer.File,
+    @Req()
+    request: Request & {
+      guestSession?: { id: string; parseCount: number };
+      user?: { id: string };
+    },
   ) {
+    const savedResume = await this.resumeService.saveResume(
+      {
+        guestSessionId: request.guestSession?.id,
+        userId: request.user?.id,
+      },
+      file,
+    );
+
     const job = this.resumeJobService.createJob();
 
     this.asyncLocalStorage.exit(() => {
-      void this.processResumeJob(job.id, file);
+      void this.processResumeJob(
+        job.id,
+        file,
+        savedResume.contentId,
+        request.guestSession?.id,
+      );
     });
 
     return {
@@ -98,6 +146,7 @@ export class ResumeController {
   //   return await this.aiService.testGemini();
   // }
 
+  @UseGuards(ParserAccessGuard)
   @Sse('progress/:jobId')
   getProgress(@Param('jobId') jobId: string): Observable<MessageEvent> {
     const job = this.resumeJobService.getJob(jobId);
@@ -113,8 +162,9 @@ export class ResumeController {
     );
   }
 
+  @UseGuards(ParserAccessGuard)
   @Get('test-job')
-createTestJob() {
-  return this.resumeJobService.createJob();
-}
+  createTestJob() {
+    return this.resumeJobService.createJob();
+  }
 }

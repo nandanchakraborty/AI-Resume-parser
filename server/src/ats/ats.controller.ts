@@ -6,9 +6,11 @@ import {
   ParseFilePipe,
   Post,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { ParserAccessGuard } from '../auth/guards/parser-access/parser-access.guard';
 import { AtsService } from './ats.service';
 import type {
   AtsJsonRequest,
@@ -23,11 +25,13 @@ export class AtsController {
     private readonly resumeService: ResumeService,
   ) {}
 
+  @UseGuards(ParserAccessGuard)
   @Post('analyze')
   analyze(@Body() request: AtsJsonRequest) {
     return this.atsService.analyzeJson(request);
   }
 
+  @UseGuards(ParserAccessGuard)
   @Post('analyze-upload')
   @UseInterceptors(FileInterceptor('file'))
   async analyzeUpload(
@@ -70,7 +74,10 @@ export class AtsController {
         .map((item) => `${item.degree} ${item.institution}`)
         .join(' '),
       resumeData.projects
-        .map((item) => `${item.name} ${item.description} ${item.technologies.join(' ')}`)
+        .map(
+          (item) =>
+            `${item.name} ${item.description} ${item.technologies.join(' ')}`,
+        )
         .join(' '),
     ].join(' ');
   }

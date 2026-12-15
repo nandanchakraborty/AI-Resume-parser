@@ -31,6 +31,74 @@
 $ npm install
 ```
 
+## Database
+
+This backend uses Prisma 7 with PostgreSQL. Copy `.env.example` to `.env` in
+the `server` directory and replace the placeholder values with your PostgreSQL
+connection details:
+
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/resumeiq?schema=public"
+```
+
+Do not leave `USER` or `PASSWORD` in the URL; PostgreSQL authentication will
+fail until they are replaced with credentials for an existing database.
+
+The database URL is read by `prisma.config.ts` for Prisma CLI commands and by
+NestJS for the PostgreSQL driver adapter. It is intentionally not stored in
+`prisma/schema.prisma`. CLI commands, including Studio, must be run from the
+`server` directory and read `server/.env`. The `.env` file is ignored by Git.
+Prisma connects during NestJS startup and the application exits with a logged
+error if the connection cannot be established. Prisma disconnects when NestJS
+receives a shutdown signal.
+
+Open Prisma Studio after configuring `.env`:
+
+```bash
+npx prisma studio
+```
+
+Generate Prisma Client after changing `prisma/schema.prisma`:
+
+```bash
+npx prisma generate
+```
+
+The build, start, and test scripts also generate Prisma Client automatically.
+
+Apply the committed migration in development with `npx prisma migrate dev`, or
+in production with `npx prisma migrate deploy`. The initial migration enforces
+that each resume belongs to exactly one registered user or guest session with
+a PostgreSQL `CHECK` constraint. No migration is applied automatically during
+application startup.
+
+## Google sign-in
+
+Guest sessions can parse one resume. After that allowance is used, resume and
+ATS endpoints require a Google account; email/password sign-in is not supported.
+Configure a Google OAuth 2.0 Web application client and add this authorized
+redirect URI:
+
+```text
+http://localhost:3000/auth/google/callback
+```
+
+Set these values in `server/.env` (use a randomly generated secret with at least
+32 characters):
+
+```env
+GOOGLE_CLIENT_ID="your-google-oauth-client-id"
+GOOGLE_CLIENT_SECRET="your-google-oauth-client-secret"
+GOOGLE_CALLBACK_URL="http://localhost:3000/auth/google/callback"
+SESSION_SECRET="replace-with-a-random-secret-of-at-least-32-characters"
+FRONTEND_URL="http://localhost:5173"
+```
+
+For deployment, configure the production callback URI with Google and update
+`GOOGLE_CALLBACK_URL` and `FRONTEND_URL` to the deployed addresses. The app
+verifies Google ID tokens and requires a verified email before creating or
+signing into an account.
+
 ## Compile and run the project
 
 ```bash

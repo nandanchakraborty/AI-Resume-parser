@@ -102,6 +102,33 @@
   line-height: 1.5;
 }
 
+.auth-gate {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid #e8eaf2;
+  border-radius: 12px;
+  background: #fbfcff;
+}
+
+.auth-gate h2 {
+  margin: 0;
+  color: #202b43;
+  font-size: 20px;
+}
+
+.auth-gate p {
+  color: #526078;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.google-sign-in {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
 .resume-form {
   display: grid;
   gap: 16px;

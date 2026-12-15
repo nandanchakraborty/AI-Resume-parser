@@ -92,7 +92,7 @@ Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Th
 5. Review the parsed resume fields and make any edits.
 6. Select **Save parsed details** to apply the edits in the current page.
 
-The current implementation does not save resumes or edits to a database. Resume jobs are kept in server memory and are lost when the server restarts. The “Save parsed details” button updates the displayed client-side data only.
+Uploaded resumes and their parsed results are saved to the database. Resume job progress is kept in server memory and is lost when the server restarts. The “Save parsed details” button updates the displayed client-side data only; those edits are not persisted.
 
 ## API endpoints
 
