@@ -223,16 +223,21 @@ function App() {
 							Your free guest parse is used
 						</h2>
 						<p>
-							Sign in or create an account with Google to continue
-							using the resume parser. Google sign-in is secure
-							and does not require you to share your Gmail
-							password with this app.
+							Sign in or create an account with Google or GitHub
+							to continue using the resume parser. Your provider
+							password is never shared with this app.
 						</p>
 						<a
-							className="submit-button google-sign-in"
+							className="submit-button oauth-sign-in"
 							href={`${API_BASE_URL}/auth/google`}
 						>
 							Continue with Google
+						</a>
+						<a
+							className="submit-button oauth-sign-in"
+							href={`${API_BASE_URL}/auth/github`}
+						>
+							Continue with GitHub
 						</a>
 					</section>
 				</section>

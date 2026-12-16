@@ -1,58 +1,3 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
-
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
-
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
-
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ npm install
-```
-
-## Database
-
-This backend uses Prisma 7 with PostgreSQL. Copy `.env.example` to `.env` in
-the `server` directory and replace the placeholder values with your PostgreSQL
-connection details:
-
-```env
-DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/resumeiq?schema=public"
-```
-
-Do not leave `USER` or `PASSWORD` in the URL; PostgreSQL authentication will
-fail until they are replaced with credentials for an existing database.
-
-The database URL is read by `prisma.config.ts` for Prisma CLI commands and by
-NestJS for the PostgreSQL driver adapter. It is intentionally not stored in
-`prisma/schema.prisma`. CLI commands, including Studio, must be run from the
-`server` directory and read `server/.env`. The `.env` file is ignored by Git.
-Prisma connects during NestJS startup and the application exits with a logged
-error if the connection cannot be established. Prisma disconnects when NestJS
-receives a shutdown signal.
-
-Open Prisma Studio after configuring `.env`:
 
 ```bash
 npx prisma studio
@@ -72,32 +17,40 @@ that each resume belongs to exactly one registered user or guest session with
 a PostgreSQL `CHECK` constraint. No migration is applied automatically during
 application startup.
 
-## Google sign-in
+## OAuth sign-in
+
+For an annotated, step-by-step explanation with code snippets, see the
+[Google and GitHub OAuth beginner's guide](../docs/oauth-login-guide.md).
 
 Guest sessions can parse one resume. After that allowance is used, resume and
-ATS endpoints require a Google account; email/password sign-in is not supported.
-Configure a Google OAuth 2.0 Web application client and add this authorized
-redirect URI:
+ATS endpoints require a signed-in account; email/password sign-in is not
+supported. Configure Google and/or GitHub OAuth applications and register these
+authorized redirect URIs with their providers:
 
 ```text
 http://localhost:3000/auth/google/callback
+http://localhost:3000/auth/github/callback
 ```
 
-Set these values in `server/.env` (use a randomly generated secret with at least
-32 characters):
+Set the values for the providers you enable in `server/.env`. Use a randomly
+generated session secret with at least 32 characters:
 
 ```env
 GOOGLE_CLIENT_ID="your-google-oauth-client-id"
 GOOGLE_CLIENT_SECRET="your-google-oauth-client-secret"
 GOOGLE_CALLBACK_URL="http://localhost:3000/auth/google/callback"
+GITHUB_CLIENT_ID="your-github-oauth-client-id"
+GITHUB_CLIENT_SECRET="your-github-oauth-client-secret"
+GITHUB_CALLBACK_URL="http://localhost:3000/auth/github/callback"
 SESSION_SECRET="replace-with-a-random-secret-of-at-least-32-characters"
 FRONTEND_URL="http://localhost:5173"
 ```
 
-For deployment, configure the production callback URI with Google and update
-`GOOGLE_CALLBACK_URL` and `FRONTEND_URL` to the deployed addresses. The app
-verifies Google ID tokens and requires a verified email before creating or
-signing into an account.
+For deployment, register the production callback URI with each enabled provider
+and update its callback variable and `FRONTEND_URL`. The app requires a
+verified Google or primary GitHub email before creating or signing into an
+account. If both providers verify the same email, their sign-ins link to the
+same user.
 
 ## Compile and run the project
 
