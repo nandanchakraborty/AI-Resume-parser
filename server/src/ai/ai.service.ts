@@ -75,7 +75,6 @@ Resume:
 ${resumeText}
 `;
     const model = 'gemini-2.5-flash';
-
     const response = await this.ai.models.generateContent({
       model: model.trim(),
       contents: prompt,

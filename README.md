@@ -49,39 +49,40 @@ cd ../client
 npm ci
 ```
 
-### Configure the Gemini API key
+### Configure server credentials
 
-Create `server/src/.env` and add your Gemini API key:
+Create `server/.env` and configure the required database, Gemini, and session
+credentials. Add the OAuth values for the provider(s) you want to enable:
 
 ```dotenv
 API_KEY=your_google_gemini_api_key
+SESSION_SECRET=replace-with-a-random-secret-of-at-least-32-characters
+GOOGLE_CLIENT_ID=your_google_oauth_client_id
+GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
+GITHUB_CLIENT_ID=your_github_oauth_client_id
+GITHUB_CLIENT_SECRET=your_github_oauth_client_secret
 ```
 
-The server loads this file from `src/.env` when started from the `server` directory. Do not commit the file or share the key. The server also accepts `PORT` from its process environment; it defaults to `3000`.
+Set `DATABASE_URL` and the matching callback URL for each enabled provider as
+described in the [server setup guide](./server/README.md). Do not commit this
+file or share credentials. The server also accepts `PORT` from its process
+environment; it defaults to `3000`.
 
 NestJS Observe credentials are optional. If you use Observe, configure `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the server environment.
 
 ## Run the application
 
-Start the backend and frontend in separate terminals.
-
-### Terminal 1: backend
+From the repository root, start both the backend and frontend in one command:
 
 ```bash
-cd server
-npm run start:dev
+make
 ```
 
-The API listens at `http://localhost:3000` by default.
-
-### Terminal 2: frontend
-
-```bash
-cd client
-npm run dev
-```
-
-Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The frontend currently sends API requests to `http://localhost:3000`. If you change the backend host or port, update `API_BASE_URL` in `client/src/App.tsx` and the allowed CORS origin in `server/src/main.ts` as needed.
+This runs the NestJS backend in watch mode and the Vite frontend together. The
+API listens at `http://localhost:3000` by default; open the Vite URL printed in
+the terminal (normally `http://localhost:5173`). Press `Ctrl+C` to stop both.
+GNU Make must be installed, and dependencies must be installed in both
+`server` and `client` as described above.
 
 ## Use the application
 
