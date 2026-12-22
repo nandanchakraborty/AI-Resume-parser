@@ -3,8 +3,8 @@ import "./App.css";
 import ResumeDetails, { type ResumeData } from "./components/ResumeDetails";
 import type { ResumeJob } from "./types/resume";
 
-const API_BASE_URL = "http://localhost:3000";
-
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 interface AtsResult {
 	score: number;
 	rating: string;
