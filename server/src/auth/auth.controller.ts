@@ -15,15 +15,16 @@ import { AuthService } from './auth.service';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  private cookieOptions() {
-    return {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax' as const,
-      path: '/',
-    };
-  }
+ private cookieOptions() {
+  const isProduction = process.env.NODE_ENV === 'production';
 
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' as const : 'lax' as const,
+    path: '/',
+  };
+}
   @Post('/guest')
   async createGuest(
     @Req() request: Request,
