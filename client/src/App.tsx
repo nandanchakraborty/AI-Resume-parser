@@ -4,7 +4,7 @@ import ResumeDetails, { type ResumeData } from "./components/ResumeDetails";
 import type { ResumeJob } from "./types/resume";
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
+	import.meta.env.VITE_API_BASE_URL || "http://localhost:3000";
 interface AtsResult {
 	score: number;
 	rating: string;
@@ -40,9 +40,12 @@ function App() {
 
 	const refreshAuthStatus = useCallback(async () => {
 		const response = await fetch(`${API_BASE_URL}/auth/status`, {
+			method: "GET",
 			credentials: "include",
+			cache: "no-store",
 		});
 		const data = await response.json();
+		console.log("auth status:", data);
 		if (!response.ok) {
 			throw new Error(data.message || "Unable to verify your session");
 		}
@@ -51,21 +54,33 @@ function App() {
 
 	useEffect(() => {
 		let active = true;
-		fetch(`${API_BASE_URL}/auth/status`, { credentials: "include" })
+
+		fetch(`${API_BASE_URL}/auth/status`, {
+			method: "GET",
+			credentials: "include",
+			cache: "no-store",
+		})
 			.then(async (response) => {
 				const data = await response.json();
+
+				console.log("Initial auth status:", data);
+
 				if (!response.ok) {
 					throw new Error(
 						data.message || "Unable to verify your session",
 					);
 				}
+
 				return data as AuthStatus;
 			})
 			.then((status) => {
-				if (active) setAuthStatus(status);
+				if (active) {
+					setAuthStatus(status);
+				}
 			})
 			.catch((error: unknown) => {
 				if (!active) return;
+
 				setMessage(
 					error instanceof Error
 						? error.message

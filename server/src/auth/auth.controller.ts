@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Controller,
   Get,
+  Header,
   Post,
   Query,
   Req,
@@ -43,6 +44,8 @@ export class AuthController {
   }
 
   @Get('/status')
+  @Header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+
   async status(@Req() request: Request) {
     const user = await this.authService.validateUserSession(
       request.cookies?.user_session,
